@@ -1,0 +1,56 @@
+name: Build Windows EXE (LCA)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "pyproject.toml"
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" pyinstaller
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Build slim LCA.exe
+        run: |
+          pyinstaller --noconfirm --windowed --onefile --name LCA --icon=assets/lca_icon.ico --add-data "assets/lca_icon.ico;assets" --add-data "assets/lca_icon.png;assets" --collect-all chess --exclude-module PySide6.QtNetwork --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick --exclude-module PySide6.QtQuickWidgets --exclude-module PySide6.QtSql --exclude-module PySide6.QtOpenGL --exclude-module PySide6.QtOpenGLWidgets --exclude-module PySide6.QtPrintSupport --exclude-module PySide6.QtTest --exclude-module PySide6.QtXml --exclude-module PySide6.QtDBus --exclude-module PySide6.QtSvg --exclude-module PySide6.QtSvgWidgets --exclude-module PySide6.QtConcurrent --exclude-module PySide6.QtHelp --exclude-module PySide6.QtUiTools --exclude-module tkinter --exclude-module cv2 --exclude-module PIL run_app.py
+          $sizeMB = [math]::Round((Get-Item dist/LCA.exe).Length / 1MB, 2)
+          Write-Host "Built LCA.exe ($sizeMB MB)"
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LCA-Windows
+          path: dist/LCA.exe
+          if-no-files-found: error
+
+      - name: Publish latest Release with EXE
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if (gh release view latest 2>$null) {
+            gh release upload latest dist/LCA.exe --clobber
+          } else {
+            gh release create latest dist/LCA.exe --title "LCA — Live Chess Analyzer (Latest Windows Build)" --notes "Automatically built from main via GitHub Actions."
+          }

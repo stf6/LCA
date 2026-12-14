@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "livechessanalyzer-v2"
+version = "2.1.0"
+description = "Any-position chess board analyzer with drag/auto board calibration, piece template extraction, multi-engine UCI profiles, and Take Take Take-style multi-PV arrow overlay"
+requires-python = ">=3.10"
+dependencies = [
+    "PySide6-Essentials>=6.6.0",
+    "chess>=1.10.0",
+    "mss>=9.0.1",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+onnx = ["onnxruntime>=1.17.0"]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+livechessanalyzer = "app.main:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
